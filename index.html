@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>Calculadora e Matriz DIFAL — GO e SP</title>
   <style>
     :root {
@@ -108,9 +109,9 @@
       <h1>Calculadora e Matriz DIFAL — Remetentes GO &amp; SP</h1>
       <p>Apuração de Diferencial de Alíquota do ICMS (EC 87/2015, LC 190/2022 e Convênio ICMS 93/2015) para as 27 UFs</p>
       <div class="tabs">
-        <button class="tab-btn active" onclick="openTab('calc', this)">Calculadora DIFAL</button>
-        <button class="tab-btn" onclick="openTab('matriz', this)">Matriz das 27 UFs</button>
-        <button class="tab-btn" onclick="openTab('docs', this)">Fórmulas &amp; API</button>
+        <button class="tab-btn active" type="button" data-tab="calc">Calculadora DIFAL</button>
+        <button class="tab-btn" type="button" data-tab="matriz">Matriz das 27 UFs</button>
+        <button class="tab-btn" type="button" data-tab="docs">Fórmulas &amp; API</button>
       </div>
     </div>
   </header>
@@ -123,38 +124,38 @@
           <h2>Parâmetros da Operação</h2>
           <div class="form-group">
             <label for="valor">Valor da Operação (R$)</label>
-            <input type="number" id="valor" value="10000" min="0" step="0.01" oninput="calcular()" />
+            <input type="number" id="valor" value="10000" min="0" step="0.01" />
           </div>
           <div class="row-2">
             <div class="form-group">
               <label for="origemUF">UF Remetente (SEFAZ)</label>
-              <select id="origemUF" onchange="calcular()">
+              <select id="origemUF">
                 <option value="GO">GO — Goiás</option>
                 <option value="SP" selected>SP — São Paulo</option>
               </select>
             </div>
             <div class="form-group">
               <label for="destinoUF">UF Destinatário</label>
-              <select id="destinoUF" onchange="calcular()"></select>
+              <select id="destinoUF"></select>
             </div>
           </div>
           <div class="row-2">
             <div class="form-group">
               <label for="tipoDest">Tipo de Destinatário</label>
-              <select id="tipoDest" onchange="calcular()">
+              <select id="tipoDest">
                 <option value="NC" selected>Não Contribuinte (EC 87/15)</option>
                 <option value="CONT">Contribuinte (Uso/Consumo/Ativo)</option>
               </select>
             </div>
             <div class="form-group">
               <label for="origemMerc">Origem da Mercadoria</label>
-              <select id="origemMerc" onchange="calcular()">
+              <select id="origemMerc">
                 <option value="NAC" selected>Nacional (7% ou 12%)</option>
                 <option value="IMP">Importada — Res. SF 13/12 (4%)</option>
               </select>
             </div>
           </div>
-          <button class="btn btn-primary" onclick="registrarHistorico()">+ Adicionar ao Histórico da Sessão</button>
+          <button class="btn btn-primary" type="button" id="btnRegistrarHistorico">+ Adicionar ao Histórico da Sessão</button>
         </div>
 
         <div class="card">
@@ -192,8 +193,8 @@
         <h2>
           Histórico de Simulações
           <div style="display:flex; gap:0.5rem;">
-            <button class="btn btn-outline" onclick="exportarHistoricoCSV()">Exportar CSV</button>
-            <button class="btn btn-outline" onclick="limparHistorico()">Limpar</button>
+            <button class="btn btn-outline" type="button" id="btnExportarHistoricoCSV">Exportar CSV</button>
+            <button class="btn btn-outline" type="button" id="btnLimparHistorico">Limpar</button>
           </div>
         </h2>
         <div class="table-wrap">
@@ -224,10 +225,10 @@
       <div class="card">
         <h2>Matriz Tributária das 27 UFs</h2>
         <div class="toolbar">
-          <input type="text" id="filtroUF" placeholder="Filtrar por sigla, estado ou regra..." oninput="renderMatriz()" />
+          <input type="text" id="filtroUF" placeholder="Filtrar por sigla, estado ou regra..." />
           <div style="display:flex; gap:0.5rem;">
-            <button class="btn btn-outline" onclick="exportarMatrizJSON()">Baixar Matriz JSON</button>
-            <button class="btn btn-outline" onclick="exportarMatrizCSV()">Baixar Matriz CSV</button>
+            <button class="btn btn-outline" type="button" id="btnExportarMatrizJSON">Baixar Matriz JSON</button>
+            <button class="btn btn-outline" type="button" id="btnExportarMatrizCSV">Baixar Matriz CSV</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -318,6 +319,48 @@
     const fmtBRL = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const fmtPct = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
 
+    function createTextCell(text, bold = false) {
+      const td = document.createElement("td");
+      if (bold) {
+        const strong = document.createElement("strong");
+        strong.textContent = text;
+        td.appendChild(strong);
+      } else {
+        td.textContent = text;
+      }
+      return td;
+    }
+
+    function createBadgeCell(metodologia) {
+      const td = document.createElement("td");
+      const span = document.createElement("span");
+      const isUnica = metodologia === "BASE_UNICA";
+      span.className = `badge ${isUnica ? "badge-unica" : "badge-dupla"}`;
+      span.textContent = isUnica ? "Base Única" : "Base Dupla";
+      td.appendChild(span);
+      return td;
+    }
+
+    function buildMemoriaLine(segments) {
+      const p = document.createElement("p");
+      for (const seg of segments) {
+        if (seg.bold) {
+          const strong = document.createElement("strong");
+          strong.textContent = seg.text;
+          p.appendChild(strong);
+        } else {
+          p.appendChild(document.createTextNode(seg.text));
+        }
+      }
+      return p;
+    }
+
+    function sanitizeCsvCell(value) {
+      const str = String(value ?? "");
+      const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    }
+
     function init() {
       const sel = document.getElementById("destinoUF");
       MATRIZ_UF.forEach(item => {
@@ -327,6 +370,21 @@
         if (item.uf === "RJ") opt.selected = true;
         sel.appendChild(opt);
       });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => openTab(btn.dataset.tab, btn));
+      });
+      document.getElementById("valor").addEventListener("input", calcular);
+      ["origemUF", "destinoUF", "tipoDest", "origemMerc"].forEach(id => {
+        document.getElementById(id).addEventListener("change", calcular);
+      });
+      document.getElementById("btnRegistrarHistorico").addEventListener("click", registrarHistorico);
+      document.getElementById("btnExportarHistoricoCSV").addEventListener("click", exportarHistoricoCSV);
+      document.getElementById("btnLimparHistorico").addEventListener("click", limparHistorico);
+      document.getElementById("filtroUF").addEventListener("input", renderMatriz);
+      document.getElementById("btnExportarMatrizJSON").addEventListener("click", exportarMatrizJSON);
+      document.getElementById("btnExportarMatrizCSV").addEventListener("click", exportarMatrizCSV);
+
       renderMatriz();
       calcular();
     }
@@ -339,13 +397,15 @@
     }
 
     function calcular() {
-      const valor = parseFloat(document.getElementById("valor").value) || 0;
+      const rawValor = parseFloat(document.getElementById("valor").value);
+      const valor = Number.isFinite(rawValor) && rawValor > 0 ? rawValor : 0;
       const origemUF = document.getElementById("origemUF").value;
       const destinoUF = document.getElementById("destinoUF").value;
       const tipoDest = document.getElementById("tipoDest").value;
       const origemMerc = document.getElementById("origemMerc").value;
 
       const dest = MATRIZ_UF.find(u => u.uf === destinoUF);
+      if (!dest) return;
       const isInterna = origemUF === destinoUF;
 
       let aliqInter = 0;
@@ -363,13 +423,16 @@
       let baseDifal = valor;
       let difal = 0;
       let fcp = 0;
-      let memoriaHTML = "";
+      const memoriaLines = [];
 
       if (isInterna) {
         badge.textContent = "Operação Interna";
         badge.className = "badge badge-unica";
         baseDifal = 0;
-        memoriaHTML = `<p><strong>Operação Interna (${origemUF} &rarr; ${destinoUF}):</strong> Não há incidência de DIFAL interestadual. Aplica-se apenas o ICMS interno de ${fmtPct(dest.interna)}.</p>`;
+        memoriaLines.push(buildMemoriaLine([
+          { text: `Operação Interna (${origemUF} → ${destinoUF}):`, bold: true },
+          { text: ` Não há incidência de DIFAL interestadual. Aplica-se apenas o ICMS interno de ${fmtPct(dest.interna)}.` }
+        ]));
       } else {
         const aliqIntDec = dest.interna / 100;
         const aliqFcpDec = dest.fcp / 100;
@@ -382,11 +445,19 @@
           const diff = Math.max(0, aliqIntDec - aliqInterDec);
           difal = valor * diff;
           fcp = valor * aliqFcpDec;
-          memoriaHTML = `
-            <p><strong>Metodologia:</strong> Base Única (${dest.obs})</p>
-            <p><strong>Cálculo DIFAL:</strong> ${fmtBRL(valor)} × (${fmtPct(dest.interna)} − ${fmtPct(aliqInter)}) = <strong>${fmtBRL(difal)}</strong></p>
-            <p><strong>Cálculo FCP:</strong> ${fmtBRL(valor)} × ${fmtPct(dest.fcp)} = <strong>${fmtBRL(fcp)}</strong></p>
-          `;
+          memoriaLines.push(
+            buildMemoriaLine([{ text: "Metodologia:", bold: true }, { text: ` Base Única (${dest.obs})` }]),
+            buildMemoriaLine([
+              { text: "Cálculo DIFAL:", bold: true },
+              { text: ` ${fmtBRL(valor)} × (${fmtPct(dest.interna)} − ${fmtPct(aliqInter)}) = ` },
+              { text: fmtBRL(difal), bold: true }
+            ]),
+            buildMemoriaLine([
+              { text: "Cálculo FCP:", bold: true },
+              { text: ` ${fmtBRL(valor)} × ${fmtPct(dest.fcp)} = ` },
+              { text: fmtBRL(fcp), bold: true }
+            ])
+          );
         } else {
           badge.textContent = "Base Dupla (Por Dentro)";
           badge.className = "badge badge-dupla";
@@ -395,12 +466,23 @@
           baseDifal = denom > 0 ? (valor - icmsOrigem) / denom : valor;
           difal = Math.max(0, (baseDifal * aliqIntDec) - icmsOrigem);
           fcp = baseDifal * aliqFcpDec;
-          memoriaHTML = `
-            <p><strong>Metodologia:</strong> Base Dupla / Por Dentro (${dest.obs})</p>
-            <p><strong>1. ICMS Origem (${fmtPct(aliqInter)}):</strong> ${fmtBRL(icmsOrigem)}</p>
-            <p><strong>2. Base Ajustada:</strong> (${fmtBRL(valor)} − ${fmtBRL(icmsOrigem)}) / (1 − ${fmtPct(dest.interna + dest.fcp)}) = <strong>${fmtBRL(baseDifal)}</strong></p>
-            <p><strong>3. DIFAL Líquido:</strong> (${fmtBRL(baseDifal)} × ${fmtPct(dest.interna)}) − ${fmtBRL(icmsOrigem)} = <strong>${fmtBRL(difal)}</strong> | <strong>FCP:</strong> ${fmtBRL(fcp)}</p>
-          `;
+          memoriaLines.push(
+            buildMemoriaLine([{ text: "Metodologia:", bold: true }, { text: ` Base Dupla / Por Dentro (${dest.obs})` }]),
+            buildMemoriaLine([{ text: `1. ICMS Origem (${fmtPct(aliqInter)}):`, bold: true }, { text: ` ${fmtBRL(icmsOrigem)}` }]),
+            buildMemoriaLine([
+              { text: "2. Base Ajustada:", bold: true },
+              { text: ` (${fmtBRL(valor)} − ${fmtBRL(icmsOrigem)}) / (1 − ${fmtPct(dest.interna + dest.fcp)}) = ` },
+              { text: fmtBRL(baseDifal), bold: true }
+            ]),
+            buildMemoriaLine([
+              { text: "3. DIFAL Líquido:", bold: true },
+              { text: ` (${fmtBRL(baseDifal)} × ${fmtPct(dest.interna)}) − ${fmtBRL(icmsOrigem)} = ` },
+              { text: fmtBRL(difal), bold: true },
+              { text: " | " },
+              { text: "FCP:", bold: true },
+              { text: ` ${fmtBRL(fcp)}` }
+            ])
+          );
         }
       }
 
@@ -410,7 +492,7 @@
       document.getElementById("resBase").textContent = fmtBRL(baseDifal);
       document.getElementById("resDetalhes").textContent = `${fmtBRL(difal)} + ${fmtBRL(fcp)}`;
       document.getElementById("resTotal").textContent = fmtBRL(total);
-      document.getElementById("memoriaCalculo").innerHTML = memoriaHTML;
+      document.getElementById("memoriaCalculo").replaceChildren(...memoriaLines);
 
       ultimoCalculo = {
         rota: `${origemUF} -> ${destinoUF}`,
@@ -439,22 +521,33 @@
     function renderHistorico() {
       const tbody = document.getElementById("tbodyHistorico");
       if (historico.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#64748b;">Nenhuma simulação registrada ainda.</td></tr>`;
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 9;
+        td.style.textAlign = "center";
+        td.style.color = "#64748b";
+        td.textContent = "Nenhuma simulação registrada ainda.";
+        tr.appendChild(td);
+        tbody.replaceChildren(tr);
         return;
       }
-      tbody.innerHTML = historico.map(h => `
-        <tr>
-          <td><strong>${h.rota}</strong></td>
-          <td>${h.destinatario}</td>
-          <td>${h.mercadoria}</td>
-          <td>${fmtBRL(h.valor)}</td>
-          <td>${h.metodologia}</td>
-          <td>${fmtBRL(h.baseDifal)}</td>
-          <td>${fmtBRL(h.difal)}</td>
-          <td>${fmtBRL(h.fcp)}</td>
-          <td><strong>${fmtBRL(h.total)}</strong></td>
-        </tr>
-      `).join("");
+
+      const rows = historico.map(h => {
+        const tr = document.createElement("tr");
+        tr.append(
+          createTextCell(h.rota, true),
+          createTextCell(h.destinatario),
+          createTextCell(h.mercadoria),
+          createTextCell(fmtBRL(h.valor)),
+          createTextCell(h.metodologia),
+          createTextCell(fmtBRL(h.baseDifal)),
+          createTextCell(fmtBRL(h.difal)),
+          createTextCell(fmtBRL(h.fcp)),
+          createTextCell(fmtBRL(h.total), true)
+        );
+        return tr;
+      });
+      tbody.replaceChildren(...rows);
     }
 
     function renderMatriz() {
@@ -466,20 +559,28 @@
         u.regiao.toLowerCase().includes(q) ||
         u.obs.toLowerCase().includes(q)
       );
-      tbody.innerHTML = filtrados.map(u => `
-        <tr>
-          <td><strong>${u.uf}</strong></td>
-          <td>${u.nome}</td>
-          <td>${u.regiao}</td>
-          <td>${fmtPct(u.interna)}</td>
-          <td>${fmtPct(u.fcp)}</td>
-          <td>${u.uf === "GO" ? "Interna" : fmtPct(u.interGO)}</td>
-          <td>${u.uf === "SP" ? "Interna" : fmtPct(u.interSP)}</td>
-          <td><span class="badge ${u.metNC === 'BASE_UNICA' ? 'badge-unica' : 'badge-dupla'}">${u.metNC === 'BASE_UNICA' ? 'Base Única' : 'Base Dupla'}</span></td>
-          <td><span class="badge ${u.metCont === 'BASE_UNICA' ? 'badge-unica' : 'badge-dupla'}">${u.metCont === 'BASE_UNICA' ? 'Base Única' : 'Base Dupla'}</span></td>
-          <td style="font-size:0.82rem; color:#475569;">${u.obs}</td>
-        </tr>
-      `).join("");
+
+      const rows = filtrados.map(u => {
+        const tr = document.createElement("tr");
+        const obsCell = createTextCell(u.obs);
+        obsCell.style.fontSize = "0.82rem";
+        obsCell.style.color = "#475569";
+
+        tr.append(
+          createTextCell(u.uf, true),
+          createTextCell(u.nome),
+          createTextCell(u.regiao),
+          createTextCell(fmtPct(u.interna)),
+          createTextCell(fmtPct(u.fcp)),
+          createTextCell(u.uf === "GO" ? "Interna" : fmtPct(u.interGO)),
+          createTextCell(u.uf === "SP" ? "Interna" : fmtPct(u.interSP)),
+          createBadgeCell(u.metNC),
+          createBadgeCell(u.metCont),
+          obsCell
+        );
+        return tr;
+      });
+      tbody.replaceChildren(...rows);
     }
 
     function downloadFile(filename, content, type) {
@@ -488,8 +589,9 @@
       const a = document.createElement("a");
       a.href = url;
       a.download = filename;
+      a.rel = "noopener";
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function exportarMatrizJSON() {
@@ -499,7 +601,7 @@
     function exportarMatrizCSV() {
       const header = "UF;Estado;Regiao;Aliq_Interna;Aliq_FCP;Inter_GO;Inter_SP;Metodologia_NC;Metodologia_Cont;Observacao\n";
       const rows = MATRIZ_UF.map(u =>
-        `${u.uf};"${u.nome}";"${u.regiao}";${u.interna};${u.fcp};${u.interGO};${u.interSP};${u.metNC};${u.metCont};"${u.obs}"`
+        `${sanitizeCsvCell(u.uf)};${sanitizeCsvCell(u.nome)};${sanitizeCsvCell(u.regiao)};${u.interna};${u.fcp};${u.interGO};${u.interSP};${sanitizeCsvCell(u.metNC)};${sanitizeCsvCell(u.metCont)};${sanitizeCsvCell(u.obs)}`
       ).join("\n");
       downloadFile("matriz_difal_go_sp.csv", "\uFEFF" + header + rows, "text/csv;charset=utf-8;");
     }
@@ -508,7 +610,7 @@
       if (historico.length === 0) return;
       const header = "Rota;Destinatario;Mercadoria;Valor_Operacao;Metodologia;Base_DIFAL;DIFAL;FCP;Total\n";
       const rows = historico.map(h =>
-        `"${h.rota}";"${h.destinatario}";"${h.mercadoria}";${h.valor.toFixed(2)};"${h.metodologia}";${h.baseDifal.toFixed(2)};${h.difal.toFixed(2)};${h.fcp.toFixed(2)};${h.total.toFixed(2)}`
+        `${sanitizeCsvCell(h.rota)};${sanitizeCsvCell(h.destinatario)};${sanitizeCsvCell(h.mercadoria)};${h.valor.toFixed(2)};${sanitizeCsvCell(h.metodologia)};${h.baseDifal.toFixed(2)};${h.difal.toFixed(2)};${h.fcp.toFixed(2)};${h.total.toFixed(2)}`
       ).join("\n");
       downloadFile("simulacoes_difal.csv", "\uFEFF" + header + rows, "text/csv;charset=utf-8;");
     }
