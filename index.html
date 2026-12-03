@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora e Matriz DIFAL — GO e SP</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --accent: #3b82f6;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --badge-unica: #dbeafe;
+      --badge-unica-text: #1e40af;
+      --badge-dupla: #fef3c7;
+      --badge-dupla-text: #92400e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 2rem 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+    header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.35rem; }
+    header p { color: #cbd5e1; font-size: 0.95rem; }
+    .tabs {
+      display: flex; gap: 0.5rem; margin-top: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+    .tab-btn {
+      background: transparent; border: none; color: #cbd5e1; padding: 0.75rem 1.25rem;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #fff; }
+    .tab-btn.active { color: #fff; border-bottom-color: #60a5fa; }
+    main { padding: 2rem 0 4rem; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 { font-size: 1.15rem; color: var(--primary); margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem; }
+    input, select {
+      width: 100%; padding: 0.65rem 0.85rem; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.95rem; color: var(--text); background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; font-size: 0.92rem;
+      cursor: pointer; border: none; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #f1f5f9; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; margin-bottom: 1.25rem; }
+    .kpi {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem;
+    }
+    .kpi span { display: block; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi strong { font-size: 1.25rem; color: var(--text); margin-top: 0.2rem; display: block; }
+    .kpi.highlight { background: #eff6ff; border-color: #bfdbfe; }
+    .kpi.highlight strong { color: var(--primary); font-size: 1.4rem; }
+    .memoria {
+      background: #f1f5f9; border-radius: 8px; padding: 1rem; font-size: 0.88rem; color: #334155;
+      border-left: 4px solid var(--primary);
+    }
+    .memoria p { margin-bottom: 0.4rem; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+    .badge-unica { background: var(--badge-unica); color: var(--badge-unica-text); }
+    .badge-dupla { background: var(--badge-dupla); color: var(--badge-dupla-text); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 0.7rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; color: #1e293b; font-weight: 700; position: sticky; top: 0; }
+    tr:hover td { background: #f8fafc; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; margin-bottom: 1rem; }
+    .toolbar input { max-width: 320px; }
+    .table-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto;
+      font-size: 0.83rem; line-height: 1.45; margin-top: 0.5rem;
+    }
+    .mt-1 { margin-top: 1rem; }
+    .mt-2 { margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Calculadora e Matriz DIFAL — Remetentes GO &amp; SP</h1>
+      <p>Apuração de Diferencial de Alíquota do ICMS (EC 87/2015, LC 190/2022 e Convênio ICMS 93/2015) para as 27 UFs</p>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('calc', this)">Calculadora DIFAL</button>
+        <button class="tab-btn" onclick="openTab('matriz', this)">Matriz das 27 UFs</button>
+        <button class="tab-btn" onclick="openTab('docs', this)">Fórmulas &amp; API</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ABA 1: CALCULADORA -->
+    <section id="tab-calc" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Parâmetros da Operação</h2>
+          <div class="form-group">
+            <label for="valor">Valor da Operação (R$)</label>
+            <input type="number" id="valor" value="10000" min="0" step="0.01" oninput="calcular()" />
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label for="origemUF">UF Remetente (SEFAZ)</label>
+              <select id="origemUF" onchange="calcular()">
+                <option value="GO">GO — Goiás</option>
+                <option value="SP" selected>SP — São Paulo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="destinoUF">UF Destinatário</label>
+              <select id="destinoUF" onchange="calcular()"></select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label for="tipoDest">Tipo de Destinatário</label>
+              <select id="tipoDest" onchange="calcular()">
+                <option value="NC" selected>Não Contribuinte (EC 87/15)</option>
+                <option value="CONT">Contribuinte (Uso/Consumo/Ativo)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="origemMerc">Origem da Mercadoria</label>
+              <select id="origemMerc" onchange="calcular()">
+                <option value="NAC" selected>Nacional (7% ou 12%)</option>
+                <option value="IMP">Importada — Res. SF 13/12 (4%)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="registrarHistorico()">+ Adicionar ao Histórico da Sessão</button>
+        </div>
+
+        <div class="card">
+          <h2>
+            Resultado da Apuração
+            <span id="badgeMetodologia" class="badge badge-dupla">Base Dupla</span>
+          </h2>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span>Alíquota Interestadual</span>
+              <strong id="resInter">12,00%</strong>
+            </div>
+            <div class="kpi">
+              <span>Alíquota Interna + FCP</span>
+              <strong id="resInterna">20,00% + 2,00%</strong>
+            </div>
+            <div class="kpi">
+              <span>Base de Cálculo DIFAL</span>
+              <strong id="resBase">R$ 11.282,05</strong>
+            </div>
+            <div class="kpi">
+              <span>DIFAL Líquido + FCP</span>
+              <strong id="resDetalhes">R$ 1.056,41 + R$ 225,64</strong>
+            </div>
+          </div>
+          <div class="kpi highlight" style="margin-bottom: 1rem;">
+            <span>Total a Recolher (DIFAL + FCP)</span>
+            <strong id="resTotal">R$ 1.282,05</strong>
+          </div>
+          <div class="memoria" id="memoriaCalculo"></div>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <h2>
+          Histórico de Simulações
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-outline" onclick="exportarHistoricoCSV()">Exportar CSV</button>
+            <button class="btn btn-outline" onclick="limparHistorico()">Limpar</button>
+          </div>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rota</th>
+                <th>Destinatário</th>
+                <th>Mercadoria</th>
+                <th>Valor Op.</th>
+                <th>Metodologia</th>
+                <th>Base DIFAL</th>
+                <th>DIFAL (R$)</th>
+                <th>FCP (R$)</th>
+                <th>Total (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHistorico">
+              <tr><td colspan="9" style="text-align:center; color:#64748b;">Nenhuma simulação registrada ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: MATRIZ 27 UFs -->
+    <section id="tab-matriz" class="tab-content">
+      <div class="card">
+        <h2>Matriz Tributária das 27 UFs</h2>
+        <div class="toolbar">
+          <input type="text" id="filtroUF" placeholder="Filtrar por sigla, estado ou regra..." oninput="renderMatriz()" />
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-outline" onclick="exportarMatrizJSON()">Baixar Matriz JSON</button>
+            <button class="btn btn-outline" onclick="exportarMatrizCSV()">Baixar Matriz CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>UF</th>
+                <th>Estado</th>
+                <th>Região</th>
+                <th>Int. Modal</th>
+                <th>FCP</th>
+                <th>Inter GO</th>
+                <th>Inter SP</th>
+                <th>DIFAL Não Contr.</th>
+                <th>DIFAL Contr.</th>
+                <th>Observações SEFAZ</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMatriz"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: DOCUMENTAÇÃO & API -->
+    <section id="tab-docs" class="tab-content">
+      <div class="card">
+        <h2>Fórmulas Aplicadas &amp; Estrutura para Integração</h2>
+        <p style="color:#475569; margin-bottom:1rem;">
+          Após a <strong>LC 190/2022</strong> e o <strong>Convênio ICMS 236/2021</strong>, a maioria dos estados adotou o cálculo por dentro (Base Dupla) também para operações destinadas a consumidor final não contribuinte, enquanto alguns estados mantiveram a Base Única.
+        </p>
+        <div class="memoria">
+          <p><strong>1. Base Única:</strong> <code>DIFAL = Valor × (Alíq_Interna − Alíq_Inter)</code> | <code>FCP = Valor × Alíq_FCP</code></p>
+          <p><strong>2. Base Dupla (Por Dentro):</strong> <code>ICMS_Origem = Valor × Alíq_Inter</code> &rarr; <code>Base_DIFAL = (Valor − ICMS_Origem) / (1 − (Alíq_Interna + Alíq_FCP))</code> &rarr; <code>DIFAL = (Base_DIFAL × Alíq_Interna) − ICMS_Origem</code> &rarr; <code>FCP = Base_DIFAL × Alíq_FCP</code></p>
+        </div>
+
+        <h3 class="mt-2" style="font-size:1rem; color:#1e3a8a;">Esquema SQL Sugerido</h3>
+        <pre>CREATE TABLE regras_difal_uf (
+  uf CHAR(2) PRIMARY KEY,
+  estado VARCHAR(50) NOT NULL,
+  regiao VARCHAR(20) NOT NULL,
+  aliq_interna DECIMAL(5,2) NOT NULL,
+  aliq_fcp DECIMAL(5,2) DEFAULT 0.00,
+  aliq_inter_go DECIMAL(5,2) NOT NULL,
+  aliq_inter_sp DECIMAL(5,2) NOT NULL,
+  metodologia_nc VARCHAR(20) NOT NULL,   -- 'BASE_UNICA' ou 'BASE_DUPLA'
+  metodologia_cont VARCHAR(20) NOT NULL, -- 'BASE_UNICA' ou 'BASE_DUPLA'
+  observacao TEXT
+);</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const MATRIZ_UF = [
+      { uf: "AC", nome: "Acre", regiao: "Norte", interna: 19.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Cálculo por dentro (Base Dupla) conforme RICMS-AC." },
+      { uf: "AL", nome: "Alagoas", regiao: "Nordeste", interna: 19.0, fcp: 1.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "19% modal + 1% FECOEP (total 20% em operações gerais)." },
+      { uf: "AM", nome: "Amazonas", regiao: "Norte", interna: 20.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20%; FTI/FPS conforme produto." },
+      { uf: "AP", nome: "Amapá", regiao: "Norte", interna: 18.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Base Dupla aplicada conforme legislação estadual." },
+      { uf: "BA", nome: "Bahia", regiao: "Nordeste", interna: 20.5, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20,5%; FECEP 2% apenas em itens supérfluos." },
+      { uf: "CE", nome: "Ceará", regiao: "Nordeste", interna: 20.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20%; FECOP 2% sobre itens específicos." },
+      { uf: "DF", nome: "Distrito Federal", regiao: "Centro-Oeste", interna: 20.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20%; Base Dupla pós-LC 190/2022." },
+      { uf: "ES", nome: "Espírito Santo", regiao: "Sudeste", interna: 17.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_UNICA", metCont: "BASE_UNICA", obs: "SP envia a 7% para ES; ES adota Base Única." },
+      { uf: "GO", nome: "Goiás", regiao: "Centro-Oeste", interna: 19.0, fcp: 0.0, interGO: 19.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 19%; PROTEGE 2% em itens específicos; GO->GO é interna." },
+      { uf: "MA", nome: "Maranhão", regiao: "Nordeste", interna: 22.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_UNICA", metCont: "BASE_DUPLA", obs: "Alíquota modal 22% (verificar itens de 23%); FUMACOP 2% em supérfluos." },
+      { uf: "MG", nome: "Minas Gerais", regiao: "Sudeste", interna: 18.0, fcp: 0.0, interGO: 12.0, interSP: 12.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Base Dupla obrigatória (RICMS-MG); FEM 2% em itens específicos." },
+      { uf: "MS", nome: "Mato Grosso do Sul", regiao: "Centro-Oeste", interna: 17.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_UNICA", metCont: "BASE_DUPLA", obs: "Base Única para Não Contribuinte; Base Dupla para Contribuinte." },
+      { uf: "MT", nome: "Mato Grosso", regiao: "Centro-Oeste", interna: 17.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_UNICA", metCont: "BASE_DUPLA", obs: "Base Única para Não Contribuinte; Base Dupla para Contribuinte." },
+      { uf: "PA", nome: "Pará", regiao: "Norte", interna: 19.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 19%; cálculo por dentro." },
+      { uf: "PB", nome: "Paraíba", regiao: "Nordeste", interna: 20.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20%; FUNCEP 2% em itens específicos." },
+      { uf: "PE", nome: "Pernambuco", regiao: "Nordeste", interna: 20.5, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20,5%; FECEP 2% em supérfluos." },
+      { uf: "PI", nome: "Piauí", regiao: "Nordeste", interna: 21.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 21% (verificar vigência de 22,5%); FECOP em supérfluos." },
+      { uf: "PR", nome: "Paraná", regiao: "Sul", interna: 19.5, fcp: 0.0, interGO: 12.0, interSP: 12.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 19,5%; Base Dupla aplicada." },
+      { uf: "RJ", nome: "Rio de Janeiro", regiao: "Sudeste", interna: 20.0, fcp: 2.0, interGO: 12.0, interSP: 12.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "20% modal + 2% FECP obrigatório sobre a base por dentro (total 22%)." },
+      { uf: "RN", nome: "Rio Grande do Norte", regiao: "Nordeste", interna: 18.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_UNICA", metCont: "BASE_DUPLA", obs: "Verificar vigência modal (18% / 20%); Base Única para Não Contribuinte." },
+      { uf: "RO", nome: "Rondônia", regiao: "Norte", interna: 19.5, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 19,5%; Base Dupla." },
+      { uf: "RR", nome: "Roraima", regiao: "Norte", interna: 20.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_UNICA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20%; Base Única para Não Contribuinte." },
+      { uf: "RS", nome: "Rio Grande do Sul", regiao: "Sul", interna: 17.0, fcp: 0.0, interGO: 12.0, interSP: 12.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 17%; AMPARA/RS 2% em itens específicos; Base Dupla." },
+      { uf: "SC", nome: "Santa Catarina", regiao: "Sul", interna: 17.0, fcp: 0.0, interGO: 12.0, interSP: 12.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 17%; Base Dupla pós-LC 190/2022." },
+      { uf: "SE", nome: "Sergipe", regiao: "Nordeste", interna: 19.0, fcp: 1.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "19% modal + 1% FECOEP geral (2% em itens específicos)." },
+      { uf: "SP", nome: "São Paulo", regiao: "Sudeste", interna: 18.0, fcp: 0.0, interGO: 12.0, interSP: 18.0, metNC: "BASE_UNICA", metCont: "BASE_DUPLA", obs: "Decreto 66.559/22: Base Única para Não Contr.; Base Dupla para Contr.; SP->SP é interna." },
+      { uf: "TO", nome: "Tocantins", regiao: "Norte", interna: 20.0, fcp: 0.0, interGO: 12.0, interSP: 7.0, metNC: "BASE_DUPLA", metCont: "BASE_DUPLA", obs: "Alíquota modal 20%; Base Dupla." }
+    ];
+
+    let historico = [];
+    let ultimoCalculo = null;
+
+    const fmtBRL = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const fmtPct = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+
+    function init() {
+      const sel = document.getElementById("destinoUF");
+      MATRIZ_UF.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.uf;
+        opt.textContent = `${item.uf} — ${item.nome}`;
+        if (item.uf === "RJ") opt.selected = true;
+        sel.appendChild(opt);
+      });
+      renderMatriz();
+      calcular();
+    }
+
+    function openTab(id, btn) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function calcular() {
+      const valor = parseFloat(document.getElementById("valor").value) || 0;
+      const origemUF = document.getElementById("origemUF").value;
+      const destinoUF = document.getElementById("destinoUF").value;
+      const tipoDest = document.getElementById("tipoDest").value;
+      const origemMerc = document.getElementById("origemMerc").value;
+
+      const dest = MATRIZ_UF.find(u => u.uf === destinoUF);
+      const isInterna = origemUF === destinoUF;
+
+      let aliqInter = 0;
+      if (isInterna) {
+        aliqInter = dest.interna;
+      } else if (origemMerc === "IMP") {
+        aliqInter = 4.0;
+      } else {
+        aliqInter = origemUF === "GO" ? dest.interGO : dest.interSP;
+      }
+
+      const metodologia = tipoDest === "NC" ? dest.metNC : dest.metCont;
+      const badge = document.getElementById("badgeMetodologia");
+
+      let baseDifal = valor;
+      let difal = 0;
+      let fcp = 0;
+      let memoriaHTML = "";
+
+      if (isInterna) {
+        badge.textContent = "Operação Interna";
+        badge.className = "badge badge-unica";
+        baseDifal = 0;
+        memoriaHTML = `<p><strong>Operação Interna (${origemUF} &rarr; ${destinoUF}):</strong> Não há incidência de DIFAL interestadual. Aplica-se apenas o ICMS interno de ${fmtPct(dest.interna)}.</p>`;
+      } else {
+        const aliqIntDec = dest.interna / 100;
+        const aliqFcpDec = dest.fcp / 100;
+        const aliqInterDec = aliqInter / 100;
+
+        if (metodologia === "BASE_UNICA") {
+          badge.textContent = "Base Única";
+          badge.className = "badge badge-unica";
+          baseDifal = valor;
+          const diff = Math.max(0, aliqIntDec - aliqInterDec);
+          difal = valor * diff;
+          fcp = valor * aliqFcpDec;
+          memoriaHTML = `
+            <p><strong>Metodologia:</strong> Base Única (${dest.obs})</p>
+            <p><strong>Cálculo DIFAL:</strong> ${fmtBRL(valor)} × (${fmtPct(dest.interna)} − ${fmtPct(aliqInter)}) = <strong>${fmtBRL(difal)}</strong></p>
+            <p><strong>Cálculo FCP:</strong> ${fmtBRL(valor)} × ${fmtPct(dest.fcp)} = <strong>${fmtBRL(fcp)}</strong></p>
+          `;
+        } else {
+          badge.textContent = "Base Dupla (Por Dentro)";
+          badge.className = "badge badge-dupla";
+          const icmsOrigem = valor * aliqInterDec;
+          const denom = 1 - (aliqIntDec + aliqFcpDec);
+          baseDifal = denom > 0 ? (valor - icmsOrigem) / denom : valor;
+          difal = Math.max(0, (baseDifal * aliqIntDec) - icmsOrigem);
+          fcp = baseDifal * aliqFcpDec;
+          memoriaHTML = `
+            <p><strong>Metodologia:</strong> Base Dupla / Por Dentro (${dest.obs})</p>
+            <p><strong>1. ICMS Origem (${fmtPct(aliqInter)}):</strong> ${fmtBRL(icmsOrigem)}</p>
+            <p><strong>2. Base Ajustada:</strong> (${fmtBRL(valor)} − ${fmtBRL(icmsOrigem)}) / (1 − ${fmtPct(dest.interna + dest.fcp)}) = <strong>${fmtBRL(baseDifal)}</strong></p>
+            <p><strong>3. DIFAL Líquido:</strong> (${fmtBRL(baseDifal)} × ${fmtPct(dest.interna)}) − ${fmtBRL(icmsOrigem)} = <strong>${fmtBRL(difal)}</strong> | <strong>FCP:</strong> ${fmtBRL(fcp)}</p>
+          `;
+        }
+      }
+
+      const total = difal + fcp;
+      document.getElementById("resInter").textContent = fmtPct(aliqInter);
+      document.getElementById("resInterna").textContent = `${fmtPct(dest.interna)} + ${fmtPct(dest.fcp)}`;
+      document.getElementById("resBase").textContent = fmtBRL(baseDifal);
+      document.getElementById("resDetalhes").textContent = `${fmtBRL(difal)} + ${fmtBRL(fcp)}`;
+      document.getElementById("resTotal").textContent = fmtBRL(total);
+      document.getElementById("memoriaCalculo").innerHTML = memoriaHTML;
+
+      ultimoCalculo = {
+        rota: `${origemUF} -> ${destinoUF}`,
+        destinatario: tipoDest === "NC" ? "Não Contribuinte" : "Contribuinte",
+        mercadoria: origemMerc === "IMP" ? "Importada (4%)" : `Nacional (${aliqInter}%)`,
+        valor,
+        metodologia: isInterna ? "Interna" : (metodologia === "BASE_UNICA" ? "Base Única" : "Base Dupla"),
+        baseDifal,
+        difal,
+        fcp,
+        total
+      };
+    }
+
+    function registrarHistorico() {
+      if (!ultimoCalculo) return;
+      historico.unshift({ ...ultimoCalculo });
+      renderHistorico();
+    }
+
+    function limparHistorico() {
+      historico = [];
+      renderHistorico();
+    }
+
+    function renderHistorico() {
+      const tbody = document.getElementById("tbodyHistorico");
+      if (historico.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#64748b;">Nenhuma simulação registrada ainda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = historico.map(h => `
+        <tr>
+          <td><strong>${h.rota}</strong></td>
+          <td>${h.destinatario}</td>
+          <td>${h.mercadoria}</td>
+          <td>${fmtBRL(h.valor)}</td>
+          <td>${h.metodologia}</td>
+          <td>${fmtBRL(h.baseDifal)}</td>
+          <td>${fmtBRL(h.difal)}</td>
+          <td>${fmtBRL(h.fcp)}</td>
+          <td><strong>${fmtBRL(h.total)}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMatriz() {
+      const q = (document.getElementById("filtroUF").value || "").toLowerCase();
+      const tbody = document.getElementById("tbodyMatriz");
+      const filtrados = MATRIZ_UF.filter(u =>
+        u.uf.toLowerCase().includes(q) ||
+        u.nome.toLowerCase().includes(q) ||
+        u.regiao.toLowerCase().includes(q) ||
+        u.obs.toLowerCase().includes(q)
+      );
+      tbody.innerHTML = filtrados.map(u => `
+        <tr>
+          <td><strong>${u.uf}</strong></td>
+          <td>${u.nome}</td>
+          <td>${u.regiao}</td>
+          <td>${fmtPct(u.interna)}</td>
+          <td>${fmtPct(u.fcp)}</td>
+          <td>${u.uf === "GO" ? "Interna" : fmtPct(u.interGO)}</td>
+          <td>${u.uf === "SP" ? "Interna" : fmtPct(u.interSP)}</td>
+          <td><span class="badge ${u.metNC === 'BASE_UNICA' ? 'badge-unica' : 'badge-dupla'}">${u.metNC === 'BASE_UNICA' ? 'Base Única' : 'Base Dupla'}</span></td>
+          <td><span class="badge ${u.metCont === 'BASE_UNICA' ? 'badge-unica' : 'badge-dupla'}">${u.metCont === 'BASE_UNICA' ? 'Base Única' : 'Base Dupla'}</span></td>
+          <td style="font-size:0.82rem; color:#475569;">${u.obs}</td>
+        </tr>
+      `).join("");
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarMatrizJSON() {
+      downloadFile("matriz_difal_go_sp.json", JSON.stringify(MATRIZ_UF, null, 2), "application/json");
+    }
+
+    function exportarMatrizCSV() {
+      const header = "UF;Estado;Regiao;Aliq_Interna;Aliq_FCP;Inter_GO;Inter_SP;Metodologia_NC;Metodologia_Cont;Observacao\n";
+      const rows = MATRIZ_UF.map(u =>
+        `${u.uf};"${u.nome}";"${u.regiao}";${u.interna};${u.fcp};${u.interGO};${u.interSP};${u.metNC};${u.metCont};"${u.obs}"`
+      ).join("\n");
+      downloadFile("matriz_difal_go_sp.csv", "\uFEFF" + header + rows, "text/csv;charset=utf-8;");
+    }
+
+    function exportarHistoricoCSV() {
+      if (historico.length === 0) return;
+      const header = "Rota;Destinatario;Mercadoria;Valor_Operacao;Metodologia;Base_DIFAL;DIFAL;FCP;Total\n";
+      const rows = historico.map(h =>
+        `"${h.rota}";"${h.destinatario}";"${h.mercadoria}";${h.valor.toFixed(2)};"${h.metodologia}";${h.baseDifal.toFixed(2)};${h.difal.toFixed(2)};${h.fcp.toFixed(2)};${h.total.toFixed(2)}`
+      ).join("\n");
+      downloadFile("simulacoes_difal.csv", "\uFEFF" + header + rows, "text/csv;charset=utf-8;");
+    }
+
+    init();
+  </script>
+</body>
+</html>
